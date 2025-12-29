@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Enhancement v2.0 - Multi-Source Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header .version {
+            font-size: 14px;
+            opacity: 0.9;
+            background: rgba(255,255,255,0.2);
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #11998e15, #38ef7d15);
+            border-left: 4px solid #11998e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .info-banner strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #11998e;
+        }
+
+        .info-banner p {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .optional {
+            color: #999;
+            font-weight: 400;
+            font-size: 12px;
+        }
+
+        .required {
+            color: #f5576c;
+        }
+
+        input[type="file"],
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .url-examples {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+
+        .url-examples strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .url-examples div {
+            color: #666;
+            margin: 3px 0;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .source-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .source-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .result-content {
+            color: #333;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            border-left: 4px solid #c33;
+        }
+
+        .download-btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 AI Resume Enhancement Platform</h1>
+        <div class="version">v2.0 - Multi-Source Profile Analysis</div>
+        <p style="margin-top: 15px; font-size: 16px;">Flexible input: Resume + URLs OR URLs Only</p>
+    </div>
+
+    <div class="container">
+        <div class="info-banner">
+            <strong>📢 How It Works:</strong>
+            <p>
+                <strong>Option 1:</strong> Upload resume + add profile URLs (recommended)<br>
+                <strong>Option 2:</strong> No resume? Just provide profile URLs (LinkedIn required)
+            </p>
+        </div>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="resume">
+                    📄 Upload Resume <span class="optional">(Optional - but recommended)</span>
+                </label>
+                <input type="file" id="resume" name="resume" accept=".pdf,.docx">
+                <div class="hint">✓ Accepted: PDF, DOCX (Max 16MB) • Leave empty if you don't have a resume</div>
+            </div>
+
+            <div class="form-group">
+                <label for="profile_urls">
+                    🔗 Profile URLs <span id="urlsRequired" class="optional">(Optional with resume)</span>
+                </label>
+                <textarea id="profile_urls" name="profile_urls" 
+                          placeholder="Enter each URL on a new line...&#10;https://linkedin.com/in/yourprofile&#10;https://github.com/username&#10;https://yourportfolio.com"></textarea>
+                <div class="url-examples">
+                    <strong>Supported Platforms:</strong>
+                    <div>• <strong>LinkedIn:</strong> https://linkedin.com/in/username (Highly recommended)</div>
+                    <div>• <strong>GitHub:</strong> https://github.com/username</div>
+                    <div>• <strong>Portfolio:</strong> https://yourwebsite.com</div>
+                    <div>• <strong>Others:</strong> Twitter, Medium, Stack Overflow, Behance, Dribbble, Dev.to</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="location">
+                    📍 Preferred Job Location <span class="required">*</span>
+                </label>
+                <input type="text" id="location" name="location" 
+                       placeholder="e.g., Bangalore, India or Remote - USA" required>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                🚀 Analyze My Profile
+            </button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="font-weight: 600; color: #667eea; font-size: 16px;">
+                Processing your profile...
+            </p>
+            <p id="loadingStatus" style="margin-top: 10px; font-size: 14px; color: #666;">
+                Initializing...
+            </p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <div id="sourceBadges" class="source-badges"></div>
+
+            <div class="result-section">
+                <h3><span>📊</span> Integrated Profile Analysis</h3>
+                <div class="result-content" id="integratedProfile"></div>
+            </div>
+
+            <div class="result-section">
+                <h3><span>📈</span> Profile Score & Validation</h3>
+                <div class="result-content" id="profileScore"></div>
+            </div>
+
+            <div class="result-section">
+                <h3><span>✍️</span> <span id="resumeTitle">Resume</span></h3>
+                <div class="result-content" id="resume"></div>
+                <button class="download-btn" onclick="downloadResume()">
+                    📥 Download Resume
+                </button>
+            </div>
+
+            <div class="result-section">
+                <h3><span>💼</span> Job Recommendations</h3>
+                <div class="result-content" id="jobs"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const resumeInput = document.getElementById('resume');
+        const urlsInput = document.getElementById('profile_urls');
+        const urlsRequired = document.getElementById('urlsRequired');
+
+        // Update requirement label based on resume presence
+        resumeInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                urlsRequired.textContent = '(Optional with resume)';
+                urlsRequired.className = 'optional';
+            } else {
+                urlsRequired.textContent = '(Required without resume)';
+                urlsRequired.className = 'required';
+            }
+        });
+
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData();
+            const resumeFile = resumeInput.files[0];
+            const location = document.getElementById('location').value.trim();
+            const profileUrls = urlsInput.value.trim();
+
+            // Validation
+            if (!resumeFile && !profileUrls) {
+                showError('Please provide either a resume file OR at least one profile URL');
+                return;
+            }
+
+            if (!location) {
+                showError('Please provide a location preference');
+                return;
+            }
+
+            if (resumeFile) {
+                formData.append('resume', resumeFile);
+            }
+            formData.append('location', location);
+            formData.append('profile_urls', profileUrls);
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+
+            // Update loading status
+            updateLoadingStatus(resumeFile ? 'resume_and_urls' : 'urls_only');
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showError(data.error || 'An error occurred during processing');
+                }
+            } catch (error) {
+                showError('Network error. Please check your connection and try again.');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+
+        function updateLoadingStatus(mode) {
+            const statusEl = document.getElementById('loadingStatus');
+            const steps = mode === 'resume_and_urls' ? 
+                [
+                    'Extracting resume text...',
+                    'Scraping profile URLs...',
+                    'Integrating all sources...',
+                    'Scoring profile...',
+                    'Enhancing resume...',
+                    'Finding job matches...'
+                ] :
+                [
+                    'Scraping profile URLs...',
+                    'Building complete profile...',
+                    'Validating data...',
+                    'Generating resume...',
+                    'Finding job matches...'
+                ];
+
+            let currentStep = 0;
+            const interval = setInterval(() => {
+                if (currentStep < steps.length) {
+                    statusEl.textContent = steps[currentStep];
+                    currentStep++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 10000);
+        }
+
+        function displayResults(data) {
+            const results = data.results;
+
+            // Display source badges
+            const badgesHtml = [];
+            if (data.has_resume) {
+                badgesHtml.push('<span class="source-badge">📄 Resume</span>');
+            }
+            
+            if (results.sources_processed) {
+                Object.keys(results.sources_processed).forEach(source => {
+                    const icons = {
+                        'linkedin': '💼',
+                        'github': '💻',
+                        'portfolio': '🎨',
+                        'twitter': '🐦',
+                        'medium': '📝',
+                        'stackoverflow': '💡',
+                        'behance': '🎭',
+                        'dribbble': '🎨',
+                        'devto': '👨‍💻'
+                    };
+                    const icon = icons[source] || '🔗';
+                    badgesHtml.push(`<span class="source-badge">${icon} ${source.charAt(0).toUpperCase() + source.slice(1)}</span>`);
+                });
+            }
+            document.getElementById('sourceBadges').innerHTML = badgesHtml.join('');
+
+            // Update resume title
+            document.getElementById('resumeTitle').textContent = 
+                data.has_resume ? 'Enhanced Resume' : 'Generated Resume';
+
+            // Display results
+            document.getElementById('integratedProfile').textContent = results.integrated_profile;
+            document.getElementById('profileScore').textContent = results.profile_score;
+            document.getElementById('resume').textContent = results.resume;
+            document.getElementById('jobs').textContent = results.jobs;
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+            errorDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function downloadResume() {
+            const content = document.getElementById('resume').textContent;
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'resume.txt';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
